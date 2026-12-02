@@ -227,8 +227,137 @@ function boot(){
 }
 boot();''')
 
+# Light and dark mode: a button in the top bar. Without a choice the page follows the device.
+sub('function topbar(){', r"""const THEME_KEY="pilot:theme";
+function curTheme(){const s=document.documentElement.dataset.theme;if(s==="light"||s==="dark")return s;return window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}
+function applyTheme(){let s=null;try{s=localStorage.getItem(THEME_KEY);}catch(e){}if(s==="light"||s==="dark")document.documentElement.dataset.theme=s;else delete document.documentElement.dataset.theme;}
+function themeButton(){const d=curTheme()==="dark";return `<button class="themebtn" type="button" onclick="toggleTheme()" aria-label="Switch to ${d?"light":"dark"} mode" title="Switch to ${d?"light":"dark"} mode">${d?"☀️ Light mode":"🌙 Dark mode"}</button>`;}
+function toggleTheme(){const next=curTheme()==="dark"?"light":"dark";try{localStorage.setItem(THEME_KEY,next);}catch(e){}document.documentElement.dataset.theme=next;document.querySelectorAll(".themebtn").forEach(b=>b.outerHTML=themeButton());}
+applyTheme();
+function topbar(){""")
+sub('<div class="userchip"><span id="savestat"></span>${acctButton()}</div>',
+    '<div class="userchip"><span id="savestat"></span>${themeButton()}${acctButton()}</div>')
+
+# Teacher view: the teacher's school account sees every student's answers, question by question.
+# Code.gs only sends every row to accounts listed in TEACHERS there.
+sub('let CLOUD=false,WHO="",', 'let CLOUD=false,TEACHER=false,WHO="",')
+sub('WHO=res.email||"";', 'WHO=res.email||"";TEACHER=!!res.teacher;')
+sub('if(CLOUD)return `<a class="acct ghost" href="${HOME_URL}#signout"',
+    'if(CLOUD)return (TEACHER?`<a class="acct" href="#" onclick="teacherView();return false">Teacher view</a>`:"")+`<a class="acct ghost" href="${HOME_URL}#signout"')
+sub('function qOrder(id){return QS[id];}', r"""function qOrder(id){return QS[id];}
+
+/* ===== teacher view ===== */
+let TV={rows:[],term:0};
+const TV_BLANK=()=>({ans:{},tries:{},first:{},ok:{},flag:{},work:{},secs:0,started:0,subAt:0,submitted:false});
+function tvA(st,id){return st&&st.a&&st.a[id]?Object.assign(TV_BLANK(),st.a[id]):null;}
+function tvDate(ms){if(!ms)return "-";const d=new Date(ms);return d.toLocaleDateString([],{month:"short",day:"numeric"})+", "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});}
+function tvMins(s){return s?Math.max(1,Math.round(s/60))+" min":"-";}
+function tvHas(a,q){const v=a.ans[q.id];return v!==undefined&&String(v).trim()!=="";}
+function tvResult(it,a){
+ if(!a)return null;const qs=scorable(it.id),total=qs.length*PPQ;
+ const earned=qs.reduce((s,q)=>s+qPts(it,q,a),0);
+ const started=Object.keys(a.ans).length>0||Object.keys(a.tries).length>0||!!a.started;
+ const done=it.type==="hw"?qs.every(q=>a.ok[q.id]):!!a.submitted;
+ return{earned,total,pct:total?earned/total*100:0,started,done,n:qs.length,
+  correct:qs.filter(q=>a.ok[q.id]).length,answered:qs.filter(q=>tvHas(a,q)).length,first:qs.filter(q=>a.first[q.id]===true).length};
+}
+function tvName(r){return r.email.split("@")[0];}
+function tvShell(inner){
+ app.innerHTML=topbar()+`<div class="card tv" style="margin-top:12px"><div class="row tvnav"><button class="ghost" id="tvhome">Back to hangar</button><button class="ghost" id="tvreload">Refresh</button><button class="ghost" id="tvprint">Print</button></div>${inner}</div>`;
+ $("#tvhome").onclick=home;$("#tvreload").onclick=teacherView;$("#tvprint").onclick=()=>window.print();
+}
+function teacherView(){
+ if(!CLOUD||!TEACHER)return;
+ closeModal();V={view:"teacher"};
+ tvShell(`<h2>Teacher view</h2><p>Loading every student’s progress...</p>`);
+ google.script.run.withSuccessHandler(rows=>{
+  TV.rows=(rows||[]).map(r=>{let st=null;try{st=JSON.parse(r.data);}catch(e){}return{email:r.email,saved:r.saved,S:st};}).filter(r=>r.S&&r.S.a)
+   .sort((x,y)=>x.email.localeCompare(y.email));
+  if(!TV.term)TV.term=curT();
+  if(TV.open)tvDetail(TV.open.e,TV.open.id);else tvClass();
+ }).withFailureHandler(e=>{tvShell(`<h2>Teacher view</h2><div class="warn">Could not load student progress: ${esc(e&&e.message||String(e))}</div>`);}).getAllProgress();
+}
+function tvCell(it,r){
+ if(!r||!r.started)return `<span class="tvnone">Not started</span>`;
+ if(r.done)return `<b>${r.pct.toFixed(0)}%</b><div class="tvsub">${it.type==="hw"?"Complete":"Submitted"}</div>`;
+ return `<b>In progress</b><div class="tvsub">${it.type==="hw"?r.correct+" of "+r.n+" correct":r.answered+" of "+r.n+" answered"}</div>`;
+}
+function tvClass(){
+ TV.open=null;const its=termItems(TV.term);
+ const head=its.map(it=>`<th>${esc(it.title.split(":")[0])}</th>`).join("");
+ const body=TV.rows.map((row,ri)=>`<tr><th scope="row">${esc(tvName(row))}<div class="tvsub">Last saved ${esc(row.saved||"-")}</div></th>${its.map(it=>{const a=tvA(row.S,it.id),r=tvResult(it,a);return `<td>${r&&r.started?`<button class="tvbtn" data-e="${ri}" data-i="${it.id}">${tvCell(it,r)}</button>`:tvCell(it,r)}</td>`;}).join("")}</tr>`).join("");
+ tvShell(`<h2>Teacher view</h2><p class="tip">Choose a score to see that student’s answer to every question.</p>
+ <div class="row">${[1,2].map(t=>`<button class="${TV.term===t?"":"ghost"}" data-term="${t}">Term ${t}</button>`).join("")}</div>
+ ${TV.rows.length?`<div class="tvwrap"><table class="tvtable tvclass"><thead><tr><th>Student</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`:`<p>No student progress has been saved yet.</p>`}`);
+ document.querySelectorAll("[data-term]").forEach(b=>b.onclick=()=>{TV.term=+b.dataset.term;tvClass();});
+ document.querySelectorAll(".tvbtn[data-e]").forEach(b=>b.onclick=()=>tvDetail(+b.dataset.e,b.dataset.i));
+}
+function tvDetail(ri,id){
+ const row=TV.rows[ri];if(!row)return tvClass();
+ TV.open={e:ri,id};const it=itemById(id),a=tvA(row.S,id)||TV_BLANK(),r=tvResult(it,a),isHW=it.type==="hw",pending=!isHW&&!a.submitted;
+ const kw=r.done&&KW[it.id]?KW[it.id][bandOf(r)/5]:null;
+ const missed=[];
+ const rows=qOrder(id).map((q,i)=>{
+  const has=tvHas(a,q),ok=!!a.ok[q.id];
+  if(q.t==="text")return `<tr><td>${i+1}</td><td class="tvq">${esc(q.q)}</td><td>${has?esc(a.ans[q.id]):`<span class="tvnone">No answer</span>`}</td><td>-</td><td><span class="tvb tvman">You score this</span></td><td>-</td><td>-</td></tr>`;
+  let badge;if(pending)badge=has?`<span class="tvb tvman">Not submitted yet</span>`:`<span class="tvb tvnone">No answer yet</span>`;else if(ok)badge=`<span class="tvb tvok">Correct</span>`;else if(has||(a.tries[q.id]||0)>0)badge=`<span class="tvb tvno">Not correct</span>`;else badge=`<span class="tvb tvnone">No answer</span>`;
+  if(!ok&&!pending)missed.push(i+1);
+  const notes=[];
+  if(isHW){const t=a.tries[q.id]||0;if(t)notes.push(t+(t===1?" try":" tries"));if(a.first[q.id]===true)notes.push("First try");}
+  else{if(a.flag[q.id])notes.push("Flagged");}
+  if(a.work&&a.work[q.id])notes.push("Work shown");
+  return `<tr class="${ok?"":"tvmiss"}"><td>${i+1}</td><td class="tvq">${esc(q.q)}${q.fig?`<div class="tvfig">${q.fig}</div>`:""}</td><td><b>${has?esc(a.ans[q.id]):"-"}</b></td><td>${esc(answerText(q))}</td><td>${badge}</td><td>${pending?"-":qPts(it,q,a)+" of "+PPQ}</td><td>${notes.join("<br>")||"-"}</td></tr>`;
+ }).join("");
+ const studentOpts=TV.rows.map((x,i)=>`<option value="${i}"${i===ri?" selected":""}>${esc(tvName(x))}</option>`).join("");
+ const itemOpts=ITEMS.map(x=>`<option value="${x.id}"${x.id===id?" selected":""}>Term ${tOf(x)}: ${esc(x.title)}</option>`).join("");
+ tvShell(`<div class="row tvpick"><label>Student <select id="tvs">${studentOpts}</select></label><label>Assignment <select id="tvi">${itemOpts}</select></label><button class="ghost" id="tvall">All students</button></div>
+ <h2 style="margin-top:10px">${esc(tvName(row))}: ${esc(it.title)}</h2>
+ <div class="tvsum">
+  <div><span>Score</span><b>${r.started&&!pending?r.pct.toFixed(0)+"%":"-"}</b><em>${pending?"Scored when submitted":r.earned+" of "+r.total+" points"}</em></div>
+  <div><span>Correct</span><b>${pending?"-":r.correct+" of "+r.n}</b><em>${isHW?r.first+" on the first try":r.answered+" answered"}</em></div>
+  <div><span>Status</span><b>${!r.started?"Not started":r.done?(isHW?"Complete":"Submitted"):"In progress"}</b><em>${!isHW&&a.subAt?tvDate(a.subAt):"Started "+tvDate(a.started)}</em></div>
+  <div><span>Time</span><b>${tvMins(a.secs)}</b><em>${kw?"Keyword: "+esc(kw):"&nbsp;"}</em></div>
+ </div>
+ ${pending&&r.started?`<p class="tip">Answers are checked when the student submits. ${r.answered} of ${r.n} answered so far.</p>`:""}${r.started&&!pending?`<p class="tip">${missed.length?"Not correct: question"+(missed.length>1?"s ":" ")+missed.join(", "):"Every question correct."}</p>`:""}
+ <div class="tvwrap"><table class="tvtable"><thead><tr><th>#</th><th>Question</th><th>Student answer</th><th>Correct answer</th><th>Result</th><th>Points</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+ $("#tvs").onchange=e=>tvDetail(+e.target.value,id);
+ $("#tvi").onchange=e=>tvDetail(ri,e.target.value);
+ $("#tvall").onclick=()=>{TV.term=tOf(it);tvClass();};
+}""")
+
 # Split into the shared stylesheet and script.
 css = t[t.index('<style>') + 7:t.index('</style>')]
+# The dark colours apply when the device asks for dark mode and no choice was made,
+# or whenever the light/dark button chose dark.
+DARK_Q = '@media (prefers-color-scheme:dark){:root{'
+assert css.count(DARK_Q) == 1, 'The dark mode colours moved, so the build needs updating.'
+dark_vars = css[css.index(DARK_Q) + len(DARK_Q):css.index('}}', css.index(DARK_Q))]
+css = css.replace(DARK_Q + dark_vars + '}}',
+                  '@media (prefers-color-scheme:dark){:root:not([data-theme=light]){' + dark_vars + '}}'
+                  '\n:root[data-theme=dark]{' + dark_vars + '}')
+css += ('\n.themebtn{background:transparent;color:var(--ink);border:3px solid var(--line);border-radius:12px;padding:4px 12px;font-size:16px;font-weight:800}'
+        '\n.tvnav{margin-bottom:8px}.tvnav button,.tvpick button{font-size:16px;padding:6px 14px}'
+        '\n.tvpick{align-items:flex-end;gap:14px}.tvpick label{display:flex;flex-direction:column;font-size:15px;font-weight:800;color:var(--soft)}'
+        '\n.tvpick select{font:inherit;font-size:17px;font-weight:700;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);max-width:min(560px,90vw)}'
+        '\n.tvwrap{overflow-x:auto;margin-top:12px}'
+        '\n.tvtable{width:100%;border-collapse:collapse;font-size:17px}'
+        '\n.tvtable th,.tvtable td{border-bottom:2px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}'
+        '\n.tvtable thead th{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--soft);white-space:nowrap}'
+        '\n.tvtable tbody th{font-weight:800;white-space:nowrap}'
+        '\n.tvtable tr.tvmiss td{background:color-mix(in srgb,var(--bad) 9%,transparent)}'
+        '\n.tvclass td{min-width:120px}'
+        '\n.tvq{min-width:220px;max-width:420px}.tvfig{margin-top:6px}.tvfig svg,.tvfig img{max-width:260px;height:auto}'
+        '\n.tvsub{font-size:14px;font-weight:700;color:var(--soft)}'
+        '\n.tvbtn{width:100%;text-align:left;background:transparent;color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:6px 10px;font-size:17px}'
+        '\n.tvbtn:hover{border-color:var(--accent)}'
+        '\n.tvb{display:inline-block;border-radius:999px;padding:2px 10px;font-size:15px;font-weight:800;white-space:nowrap}'
+        '\n.tvok{background:var(--good);color:var(--good-ink)}.tvno{background:var(--bad);color:#fff}'
+        '\n.tvman{background:var(--gold);color:#3b2a00}.tvnone{color:var(--soft);font-weight:700}'
+        '\n.tvsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:10px}'
+        '\n.tvsum div{border:2px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;flex-direction:column}'
+        '\n.tvsum span{font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--soft)}'
+        '\n.tvsum b{font-size:26px;font-family:Fredoka,sans-serif;font-weight:600}.tvsum em{font-style:normal;font-size:15px;color:var(--soft);font-weight:700}'
+        '\n@media print{.topbar,.tvnav,.tvpick,#modal{display:none!important}.card.tv{border:0;padding:0}.tvtable tr{break-inside:avoid}}')
 css += ('\n.acct{display:inline-block;padding:6px 14px;border-radius:12px;background:var(--accent);'
         'color:var(--accent-ink);font-weight:800;font-size:16px;text-decoration:none}'
         '\n.acct.ghost{background:transparent;color:var(--ink);border:3px solid var(--line)}'

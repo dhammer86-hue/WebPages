@@ -98,11 +98,11 @@ function A(id){return S.a[id]||(S.a[id]={ans:{},tries:{},first:{},ok:{},flag:{},
 const LS_KEY="m6t1:alex";
 function loadLocal(){try{const x=JSON.parse(localStorage.getItem(localKey())||"null");if(x&&x.a){x.p=x.p||{};x.miles=x.miles||0;x.drag=x.drag||0;return x;}}catch(e){}return null;}
 const APP_URL="https://script.google.com/a/macros/cga.school/s/AKfycbzROeWNEUF1itw7WKoDnJCxLHgxmWeXtpHHNekOFsmCJodi0R2g9zjNbFZ6HDextM-Bkw/exec",HOME_URL="https://dhammer86-hue.github.io/WebPages/alex-math6-pilot-academy.html";
-let CLOUD=false,WHO="",cloudT=null,cloudBusy=false,cloudAgain=false;
+let CLOUD=false,TEACHER=false,WHO="",cloudT=null,cloudBusy=false,cloudAgain=false;
 const localKey=()=>WHO?LS_KEY+":"+WHO:LS_KEY;
 function setStatus(t){const e=$("#savestat");if(e)e.textContent=(WHO?WHO+" | ":"")+t;}
 function acctButton(){
- if(CLOUD)return `<a class="acct ghost" href="${HOME_URL}#signout" target="_top" onclick="signOut()">Sign out</a>`;
+ if(CLOUD)return (TEACHER?`<a class="acct" href="#" onclick="teacherView();return false">Teacher view</a>`:"")+`<a class="acct ghost" href="${HOME_URL}#signout" target="_top" onclick="signOut()">Sign out</a>`;
  return `<a class="acct" href="${APP_URL}" onclick="return signIn()">Sign in to save to your account</a>`;
 }
 function signIn(){
@@ -237,8 +237,14 @@ function isReady(it){
  return true;
 }
 function readyHTML(its){return its.length?`<div class="ready">${its.map(it=>{const [name,...rest]=it.title.split(":");return `<div class="readyrow"><span><b>It’s time for ${esc(name)}!</b> ${esc(rest.join(":").trim())}</span><button data-open="${it.id}">Start</button></div>`;}).join("")}</div>`:"";}
+const THEME_KEY="pilot:theme";
+function curTheme(){const s=document.documentElement.dataset.theme;if(s==="light"||s==="dark")return s;return window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}
+function applyTheme(){let s=null;try{s=localStorage.getItem(THEME_KEY);}catch(e){}if(s==="light"||s==="dark")document.documentElement.dataset.theme=s;else delete document.documentElement.dataset.theme;}
+function themeButton(){const d=curTheme()==="dark";return `<button class="themebtn" type="button" onclick="toggleTheme()" aria-label="Switch to ${d?"light":"dark"} mode" title="Switch to ${d?"light":"dark"} mode">${d?"☀️ Light mode":"🌙 Dark mode"}</button>`;}
+function toggleTheme(){const next=curTheme()==="dark"?"light":"dark";try{localStorage.setItem(THEME_KEY,next);}catch(e){}document.documentElement.dataset.theme=next;document.querySelectorAll(".themebtn").forEach(b=>b.outerHTML=themeButton());}
+applyTheme();
 function topbar(){
- return `<div class="topbar"><div class="brand">${LOGO_DATA?`<img src="${LOGO_DATA}" alt="CGA logo">`:""}<span>Pilot Academy</span></div><div class="userchip"><span id="savestat"></span>${acctButton()}</div></div>`;
+ return `<div class="topbar"><div class="brand">${LOGO_DATA?`<img src="${LOGO_DATA}" alt="CGA logo">`:""}<span>Pilot Academy</span></div><div class="userchip"><span id="savestat"></span>${themeButton()}${acctButton()}</div></div>`;
 }
 function bindTop(){}
 function statusOf(it){
@@ -326,6 +332,85 @@ async function openItem(id){
  a.started=a.started||Date.now();save();run(id);
 }
 function qOrder(id){return QS[id];}
+
+/* ===== teacher view ===== */
+let TV={rows:[],term:0};
+const TV_BLANK=()=>({ans:{},tries:{},first:{},ok:{},flag:{},work:{},secs:0,started:0,subAt:0,submitted:false});
+function tvA(st,id){return st&&st.a&&st.a[id]?Object.assign(TV_BLANK(),st.a[id]):null;}
+function tvDate(ms){if(!ms)return "-";const d=new Date(ms);return d.toLocaleDateString([],{month:"short",day:"numeric"})+", "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});}
+function tvMins(s){return s?Math.max(1,Math.round(s/60))+" min":"-";}
+function tvHas(a,q){const v=a.ans[q.id];return v!==undefined&&String(v).trim()!=="";}
+function tvResult(it,a){
+ if(!a)return null;const qs=scorable(it.id),total=qs.length*PPQ;
+ const earned=qs.reduce((s,q)=>s+qPts(it,q,a),0);
+ const started=Object.keys(a.ans).length>0||Object.keys(a.tries).length>0||!!a.started;
+ const done=it.type==="hw"?qs.every(q=>a.ok[q.id]):!!a.submitted;
+ return{earned,total,pct:total?earned/total*100:0,started,done,n:qs.length,
+  correct:qs.filter(q=>a.ok[q.id]).length,answered:qs.filter(q=>tvHas(a,q)).length,first:qs.filter(q=>a.first[q.id]===true).length};
+}
+function tvName(r){return r.email.split("@")[0];}
+function tvShell(inner){
+ app.innerHTML=topbar()+`<div class="card tv" style="margin-top:12px"><div class="row tvnav"><button class="ghost" id="tvhome">Back to hangar</button><button class="ghost" id="tvreload">Refresh</button><button class="ghost" id="tvprint">Print</button></div>${inner}</div>`;
+ $("#tvhome").onclick=home;$("#tvreload").onclick=teacherView;$("#tvprint").onclick=()=>window.print();
+}
+function teacherView(){
+ if(!CLOUD||!TEACHER)return;
+ closeModal();V={view:"teacher"};
+ tvShell(`<h2>Teacher view</h2><p>Loading every student’s progress...</p>`);
+ google.script.run.withSuccessHandler(rows=>{
+  TV.rows=(rows||[]).map(r=>{let st=null;try{st=JSON.parse(r.data);}catch(e){}return{email:r.email,saved:r.saved,S:st};}).filter(r=>r.S&&r.S.a)
+   .sort((x,y)=>x.email.localeCompare(y.email));
+  if(!TV.term)TV.term=curT();
+  if(TV.open)tvDetail(TV.open.e,TV.open.id);else tvClass();
+ }).withFailureHandler(e=>{tvShell(`<h2>Teacher view</h2><div class="warn">Could not load student progress: ${esc(e&&e.message||String(e))}</div>`);}).getAllProgress();
+}
+function tvCell(it,r){
+ if(!r||!r.started)return `<span class="tvnone">Not started</span>`;
+ if(r.done)return `<b>${r.pct.toFixed(0)}%</b><div class="tvsub">${it.type==="hw"?"Complete":"Submitted"}</div>`;
+ return `<b>In progress</b><div class="tvsub">${it.type==="hw"?r.correct+" of "+r.n+" correct":r.answered+" of "+r.n+" answered"}</div>`;
+}
+function tvClass(){
+ TV.open=null;const its=termItems(TV.term);
+ const head=its.map(it=>`<th>${esc(it.title.split(":")[0])}</th>`).join("");
+ const body=TV.rows.map((row,ri)=>`<tr><th scope="row">${esc(tvName(row))}<div class="tvsub">Last saved ${esc(row.saved||"-")}</div></th>${its.map(it=>{const a=tvA(row.S,it.id),r=tvResult(it,a);return `<td>${r&&r.started?`<button class="tvbtn" data-e="${ri}" data-i="${it.id}">${tvCell(it,r)}</button>`:tvCell(it,r)}</td>`;}).join("")}</tr>`).join("");
+ tvShell(`<h2>Teacher view</h2><p class="tip">Choose a score to see that student’s answer to every question.</p>
+ <div class="row">${[1,2].map(t=>`<button class="${TV.term===t?"":"ghost"}" data-term="${t}">Term ${t}</button>`).join("")}</div>
+ ${TV.rows.length?`<div class="tvwrap"><table class="tvtable tvclass"><thead><tr><th>Student</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`:`<p>No student progress has been saved yet.</p>`}`);
+ document.querySelectorAll("[data-term]").forEach(b=>b.onclick=()=>{TV.term=+b.dataset.term;tvClass();});
+ document.querySelectorAll(".tvbtn[data-e]").forEach(b=>b.onclick=()=>tvDetail(+b.dataset.e,b.dataset.i));
+}
+function tvDetail(ri,id){
+ const row=TV.rows[ri];if(!row)return tvClass();
+ TV.open={e:ri,id};const it=itemById(id),a=tvA(row.S,id)||TV_BLANK(),r=tvResult(it,a),isHW=it.type==="hw",pending=!isHW&&!a.submitted;
+ const kw=r.done&&KW[it.id]?KW[it.id][bandOf(r)/5]:null;
+ const missed=[];
+ const rows=qOrder(id).map((q,i)=>{
+  const has=tvHas(a,q),ok=!!a.ok[q.id];
+  if(q.t==="text")return `<tr><td>${i+1}</td><td class="tvq">${esc(q.q)}</td><td>${has?esc(a.ans[q.id]):`<span class="tvnone">No answer</span>`}</td><td>-</td><td><span class="tvb tvman">You score this</span></td><td>-</td><td>-</td></tr>`;
+  let badge;if(pending)badge=has?`<span class="tvb tvman">Not submitted yet</span>`:`<span class="tvb tvnone">No answer yet</span>`;else if(ok)badge=`<span class="tvb tvok">Correct</span>`;else if(has||(a.tries[q.id]||0)>0)badge=`<span class="tvb tvno">Not correct</span>`;else badge=`<span class="tvb tvnone">No answer</span>`;
+  if(!ok&&!pending)missed.push(i+1);
+  const notes=[];
+  if(isHW){const t=a.tries[q.id]||0;if(t)notes.push(t+(t===1?" try":" tries"));if(a.first[q.id]===true)notes.push("First try");}
+  else{if(a.flag[q.id])notes.push("Flagged");}
+  if(a.work&&a.work[q.id])notes.push("Work shown");
+  return `<tr class="${ok?"":"tvmiss"}"><td>${i+1}</td><td class="tvq">${esc(q.q)}${q.fig?`<div class="tvfig">${q.fig}</div>`:""}</td><td><b>${has?esc(a.ans[q.id]):"-"}</b></td><td>${esc(answerText(q))}</td><td>${badge}</td><td>${pending?"-":qPts(it,q,a)+" of "+PPQ}</td><td>${notes.join("<br>")||"-"}</td></tr>`;
+ }).join("");
+ const studentOpts=TV.rows.map((x,i)=>`<option value="${i}"${i===ri?" selected":""}>${esc(tvName(x))}</option>`).join("");
+ const itemOpts=ITEMS.map(x=>`<option value="${x.id}"${x.id===id?" selected":""}>Term ${tOf(x)}: ${esc(x.title)}</option>`).join("");
+ tvShell(`<div class="row tvpick"><label>Student <select id="tvs">${studentOpts}</select></label><label>Assignment <select id="tvi">${itemOpts}</select></label><button class="ghost" id="tvall">All students</button></div>
+ <h2 style="margin-top:10px">${esc(tvName(row))}: ${esc(it.title)}</h2>
+ <div class="tvsum">
+  <div><span>Score</span><b>${r.started&&!pending?r.pct.toFixed(0)+"%":"-"}</b><em>${pending?"Scored when submitted":r.earned+" of "+r.total+" points"}</em></div>
+  <div><span>Correct</span><b>${pending?"-":r.correct+" of "+r.n}</b><em>${isHW?r.first+" on the first try":r.answered+" answered"}</em></div>
+  <div><span>Status</span><b>${!r.started?"Not started":r.done?(isHW?"Complete":"Submitted"):"In progress"}</b><em>${!isHW&&a.subAt?tvDate(a.subAt):"Started "+tvDate(a.started)}</em></div>
+  <div><span>Time</span><b>${tvMins(a.secs)}</b><em>${kw?"Keyword: "+esc(kw):"&nbsp;"}</em></div>
+ </div>
+ ${pending&&r.started?`<p class="tip">Answers are checked when the student submits. ${r.answered} of ${r.n} answered so far.</p>`:""}${r.started&&!pending?`<p class="tip">${missed.length?"Not correct: question"+(missed.length>1?"s ":" ")+missed.join(", "):"Every question correct."}</p>`:""}
+ <div class="tvwrap"><table class="tvtable"><thead><tr><th>#</th><th>Question</th><th>Student answer</th><th>Correct answer</th><th>Result</th><th>Points</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+ $("#tvs").onchange=e=>tvDetail(+e.target.value,id);
+ $("#tvi").onchange=e=>tvDetail(ri,e.target.value);
+ $("#tvall").onclick=()=>{TV.term=tOf(it);tvClass();};
+}
 function run(id,idx){
  const it=itemById(id),a=A(id),qs=qOrder(id);
  if(idx!==undefined)a.idx=idx;
@@ -552,7 +637,7 @@ function boot(){
   let carried=null;const m=/(?:^|&)import=([^&]+)/.exec(loc.hash||"");
   if(m){try{carried=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));}catch(e){}try{google.script.history.replace(null,{},"");}catch(e){}}
   google.script.run.withSuccessHandler(res=>{
-   WHO=res.email||"";let cloud=null;try{cloud=res.data?JSON.parse(res.data):null;}catch(e){}
+   WHO=res.email||"";TEACHER=!!res.teacher;let cloud=null;try{cloud=res.data?JSON.parse(res.data):null;}catch(e){}
    const merged=mergeProgress([cloud,loadLocal(),carried]);
    if(merged)S=merged;
    home();

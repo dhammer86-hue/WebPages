@@ -5,10 +5,14 @@
  * Deploy as a web app with "Execute as: Me" and "Who has access: Anyone
  * within" your school, so only signed-in school accounts can open it and
  * each student can only read and write their own row.
+ *
+ * Teacher view: the school accounts listed in TEACHERS can also read every
+ * student's row (read only) from the "Teacher view" button in the app.
  */
 
 const SHEET_NAME = 'Progress';
 const CHUNK = 45000; // a Sheets cell holds up to 50,000 characters
+const TEACHERS = ['d.hammer@cga.school']; // lower case school emails
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('index')
@@ -20,6 +24,10 @@ function currentEmail_() {
   const email = Session.getActiveUser().getEmail();
   if (!email) throw new Error('Not signed in with a school Google account.');
   return email.toLowerCase();
+}
+
+function isTeacher_(email) {
+  return TEACHERS.indexOf(email) !== -1;
 }
 
 function sheet_() {
@@ -54,7 +62,22 @@ function getProgress() {
     const json = parts.filter(String).map(p => p.replace(/^~/, '')).join('');
     if (json) data = json;
   }
-  return { email: email, data: data };
+  return { email: email, data: data, teacher: isTeacher_(email) };
+}
+
+// Every student's saved progress, for the teacher view. Teachers only.
+function getAllProgress() {
+  const email = currentEmail_();
+  if (!isTeacher_(email)) throw new Error('Only a teacher can see every student\'s progress.');
+  const sh = sheet_();
+  const last = sh.getLastRow();
+  if (last < 2 || sh.getLastColumn() < 3) return [];
+  const rows = sh.getRange(2, 1, last - 1, sh.getLastColumn()).getDisplayValues();
+  return rows.filter(r => r[0]).map(r => ({
+    email: String(r[0]).toLowerCase(),
+    saved: r[1],
+    data: r.slice(2).filter(String).map(p => p.replace(/^~/, '')).join('')
+  }));
 }
 
 function saveProgress(json) {
