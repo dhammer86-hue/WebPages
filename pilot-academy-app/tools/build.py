@@ -62,13 +62,15 @@ sub('cv.addEventListener("pointerdown",e=>{down=true;[lx,ly]=pos(e);cv.setPointe
     'ctx.beginPath();ctx.arc(lx,ly,(erase?26:3.5)/2,0,Math.PI*2);ctx.fill();});')
 
 # "It's time for Homework 2!" once every lesson in an assignment's modules is finished.
-# An exam also waits for its homework, and a final exam waits for the term's other exams.
+# An exam also waits for the homework on its modules, and a final exam waits for the term's
+# other exams. An item with an "opens" date is not announced before that day.
 sub('function topbar(){', r"""function lessonsCovered(it){return LESSONS.filter(l=>it.mods.includes(l.mod)).every(l=>S.p[l.id]&&S.p[l.id].done);}
 function itemDone(it){const r=result(it);return !!(r&&r.done);}
 function isReady(it){
  if(itemDone(it)||!lessonsCovered(it))return false;
+ if(it.opens&&new Date()<new Date(it.opens+"T00:00:00"))return false;
  const same=termItems(tOf(it));
- if(it.type==="exam"){const hw=same.find(x=>x.type==="hw"&&x.mods.join()===it.mods.join());if(hw&&!itemDone(hw))return false;}
+ if(it.type==="exam"){if(same.some(x=>x.type==="hw"&&x.mods.some(m=>it.mods.includes(m))&&!itemDone(x)))return false;}
  if(it.type==="term"&&same.some(x=>x.type==="exam"&&!itemDone(x)))return false;
  return true;
 }
