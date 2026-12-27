@@ -110,7 +110,7 @@ sub('$("#pagain").onclick=()=>startPractice(l.id);', '$("#pagain").onclick=(x=>(
 sub('function home(){\n V={view:"home"};', r"""function xpDone(lid){return !!(S.xp&&S.xp[lid]&&S.xp[lid].done);}
 function lessonDone(lid){return !!(S.p[lid]&&S.p[lid].done);}
 function orderedLessons(t){return TERM_MODS[t].flatMap(m=>LESSONS.filter(l=>l.mod===m));}
-function termOfLesson(l){return TERM_MODS[1].includes(l.mod)?1:2;}
+function termOfLesson(l){return +Object.keys(TERM_MODS).find(t=>TERM_MODS[t].includes(l.mod));}
 function lessonSteps(t){const out=[];orderedLessons(t).forEach(l=>{out.push({l,extra:false,done:lessonDone(l.id)});if(l.extra)out.push({l,extra:true,done:xpDone(l.id)});});return out;}
 function nextAfter(l,extra){
  if(extra){const st=lessonSteps(termOfLesson(l)),i=st.findIndex(s=>s.l.id===l.id&&s.extra);return st.slice(i+1).find(s=>!s.done)||null;}
@@ -289,7 +289,7 @@ function tvClass(){
  const head=its.map(it=>`<th>${esc(it.title.split(":")[0])}</th>`).join("");
  const body=TV.rows.map((row,ri)=>`<tr><th scope="row">${esc(tvName(row))}<div class="tvsub">Last saved ${esc(row.saved||"-")}</div></th>${its.map(it=>{const a=tvA(row.S,it.id),r=tvResult(it,a);return `<td>${r&&r.started?`<button class="tvbtn" data-e="${ri}" data-i="${it.id}">${tvCell(it,r)}</button>`:tvCell(it,r)}</td>`;}).join("")}</tr>`).join("");
  tvShell(`<h2>Teacher view</h2><p class="tip">Choose a score to see that student’s answer to every question.</p>
- <div class="row">${[1,2].map(t=>`<button class="${TV.term===t?"":"ghost"}" data-term="${t}">Term ${t}</button>`).join("")}</div>
+ <div class="row">${Object.keys(TERM_MODS).map(Number).map(t=>`<button class="${TV.term===t?"":"ghost"}" data-term="${t}">${termName(t)}</button>`).join("")}</div>
  ${TV.rows.length?`<div class="tvwrap"><table class="tvtable tvclass"><thead><tr><th>Student</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`:`<p>No student progress has been saved yet.</p>`}`);
  document.querySelectorAll("[data-term]").forEach(b=>b.onclick=()=>{TV.term=+b.dataset.term;tvClass();});
  document.querySelectorAll(".tvbtn[data-e]").forEach(b=>b.onclick=()=>tvDetail(+b.dataset.e,b.dataset.i));
@@ -311,7 +311,7 @@ function tvDetail(ri,id){
   return `<tr class="${ok?"":"tvmiss"}"><td>${i+1}</td><td class="tvq">${esc(q.q)}${q.fig?`<div class="tvfig">${q.fig}</div>`:""}</td><td><b>${has?esc(a.ans[q.id]):"-"}</b></td><td>${esc(answerText(q))}</td><td>${badge}</td><td>${pending?"-":qPts(it,q,a)+" of "+PPQ}</td><td>${notes.join("<br>")||"-"}</td></tr>`;
  }).join("");
  const studentOpts=TV.rows.map((x,i)=>`<option value="${i}"${i===ri?" selected":""}>${esc(tvName(x))}</option>`).join("");
- const itemOpts=ITEMS.map(x=>`<option value="${x.id}"${x.id===id?" selected":""}>Term ${tOf(x)}: ${esc(x.title)}</option>`).join("");
+ const itemOpts=ITEMS.map(x=>`<option value="${x.id}"${x.id===id?" selected":""}>${termName(tOf(x))}: ${esc(x.title)}</option>`).join("");
  tvShell(`<div class="row tvpick"><label>Student <select id="tvs">${studentOpts}</select></label><label>Assignment <select id="tvi">${itemOpts}</select></label><button class="ghost" id="tvall">All students</button></div>
  <h2 style="margin-top:10px">${esc(tvName(row))}: ${esc(it.title)}</h2>
  <div class="tvsum">
@@ -409,7 +409,7 @@ open('alex-math6-pilot-academy.html', 'w', encoding='utf-8').write(f'''<!DOCTYPE
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alex’s Pilot Academy: Math 6</title>
+<title>Alex’s Pilot Academy</title>
 <link href="{FONTS}" rel="stylesheet">
 <link rel="stylesheet" href="{SITE}/pilot-academy-app/app.css">
 </head>

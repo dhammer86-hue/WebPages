@@ -208,5 +208,45 @@
  {"q": "A box plot has a minimum of 10, a lower quartile of 15, a median of 20, an upper quartile of 30, and a maximum of 40. What is the range?", "a": "30", "choices": ["30", "15", "20", "40"], "how": "Range = maximum − minimum = 40 − 10 = 30. (15 is the IQR, 30 − 15.)"},
  {"q": "Use the same box plot: minimum 10, lower quartile 15, median 20, upper quartile 30, maximum 40. About what fraction of the data is between 15 and 30?", "a": "About half", "choices": ["About half", "About one fourth", "About three fourths", "All of it"], "how": "15 and 30 are the lower and upper quartiles. The box between them holds the middle half of the data."},
  {"q": "Set A is 9, 10, 11. Set B is 1, 10, 19. Which set has the greater spread?", "a": "Set B", "choices": ["Set B", "Set A", "They have the same spread", "You cannot tell without the mean"], "how": "Set A's range is 11 − 9 = 2. Set B's range is 19 − 1 = 18. Both have a mean of 10, but Set B is much more spread out."}
+],
+"g1a": [
+ {"q": "Which expression is undefined?", "a": "7 ÷ 0", "choices": ["7 ÷ 0", "0 ÷ 7", "0/(−3)", "−7 ÷ 7"], "how": "You can never divide by 0. Zero divided by another number is 0, which is fine."},
+ {"q": "Which fraction equals −0.35 in simplest form?", "a": "−7/20", "choices": ["−7/20", "−35/10", "−3/5", "−7/2"], "how": "−0.35 = −35/100. Divide the top and bottom by 5 to get −7/20."},
+ {"q": "What is the opposite of −2 1/4?", "a": "2 1/4", "choices": ["2 1/4", "−2 1/4", "−4/9", "4/9"], "how": "Opposites are the same distance from 0 on opposite sides. The opposite of −2 1/4 is 2 1/4."},
+ {"q": "What is the value of −|−15|?", "a": "−15", "choices": ["−15", "15", "0", "30"], "how": "First find |−15| = 15. Then the negative sign in front makes it −15."},
+ {"q": "Which fraction has a decimal that repeats?", "a": "4/9", "choices": ["4/9", "3/8", "7/20", "9/16"], "how": "4 ÷ 9 = 0.444..., which goes on forever. The others end: 0.375, 0.35 and 0.5625."},
+ {"q": "Which list is in order from least to greatest?", "a": "−1 1/2, −1.4, −1.05, 0.9", "choices": ["−1 1/2, −1.4, −1.05, 0.9", "−1.05, −1.4, −1 1/2, 0.9", "0.9, −1.05, −1.4, −1 1/2", "−1.4, −1 1/2, −1.05, 0.9"], "how": "−1 1/2 = −1.5, which is farthest left. Then come −1.4, −1.05 and 0.9.", "work": "nl:-2:1"},
+ {"q": "Which number is between −0.4 and −0.3?", "a": "−0.35", "choices": ["−0.35", "−0.45", "−0.25", "0.35"], "how": "−0.40 < −0.35 < −0.30, so −0.35 is between them."},
+ {"q": "Which statement is always true?", "a": "Every integer is a rational number", "choices": ["Every integer is a rational number", "Every rational number is an integer", "Every whole number is a natural number", "Every negative number is an integer"], "how": "You can write any integer over 1, so it is rational. The others fail for 1/2, 0 and −0.5."}
+],
+"g1b": [
+ {"q": "What is −24 + (−17)?", "a": "−41", "choices": ["−41", "41", "−7", "7"], "how": "The signs are the same, so add 24 + 17 = 41 and keep the negative sign."},
+ {"q": "What is −5 − (−18)?", "a": "13", "choices": ["13", "−13", "−23", "23"], "how": "Add the opposite: −5 + 18 = 13."},
+ {"q": "Which addition has the same value as −8 − (−3)?", "a": "−8 + 3", "choices": ["−8 + 3", "−8 + (−3)", "8 + 3", "8 + (−3)"], "how": "Keep the first number the same. Subtracting −3 means adding 3."},
+ {"q": "What is 2.4 − 7.15?", "a": "−4.75", "choices": ["−4.75", "4.75", "−9.55", "−5.25"], "how": "Add the opposite: 2.40 + (−7.15). Subtract 7.15 − 2.40 = 4.75. The negative number is farther from 0, so −4.75."},
+ {"q": "What is −1/4 − 5/8?", "a": "−7/8", "choices": ["−7/8", "7/8", "3/8", "−1/2"], "how": "−1/4 = −2/8. Then −2/8 − 5/8 = −7/8."},
+ {"q": "What is −12 + 5 + 12?", "a": "5", "choices": ["5", "29", "−5", "−19"], "how": "−12 and 12 are opposites, so they add to 0. That leaves 5."},
+ {"q": "How far apart are −3.5 and 4 on a number line?", "a": "7.5", "choices": ["7.5", "0.5", "−7.5", "−0.5"], "how": "4 − (−3.5) = 4 + 3.5 = 7.5. Distance is never negative.", "work": "nl:-5:5"},
+ {"q": "A submarine at −260 feet rises 85 feet. Where is it now?", "a": "−175 feet", "choices": ["−175 feet", "−345 feet", "175 feet", "345 feet"], "how": "Rising is positive: −260 + 85 = −175. It is still below sea level."}
+],
+"g1c": [
+ {"q": "What is (−2)(−6)(−3)?", "a": "−36", "choices": ["−36", "36", "−11", "11"], "how": "2 × 6 × 3 = 36. There are three negatives, and three is odd, so the answer is negative."},
+ {"q": "What is 0 ÷ (−14)?", "a": "0", "choices": ["0", "Undefined", "−14", "1"], "how": "0 divided by any number that is not 0 is 0. Check: 0 × (−14) = 0."},
+ {"q": "What is 5.4 ÷ (−0.6)?", "a": "−9", "choices": ["−9", "9", "−0.9", "−90"], "how": "Multiply both by 10: 54 ÷ (−6) = −9."},
+ {"q": "What is −2/5 × 15/16?", "a": "−3/8", "choices": ["−3/8", "3/8", "−17/21", "−32/75"], "how": "−30/80 simplifies to −3/8."},
+ {"q": "What is the reciprocal of −7?", "a": "−1/7", "choices": ["−1/7", "1/7", "7", "−7"], "how": "A number times its reciprocal is 1. (−7)(−1/7) = 1."},
+ {"q": "What is −20 ÷ 4 × (−5)?", "a": "25", "choices": ["25", "1", "−25", "−1"], "how": "Work from left to right. −20 ÷ 4 = −5, then −5 × (−5) = 25."},
+ {"q": "What is (−2)³?", "a": "−8", "choices": ["−8", "8", "−6", "6"], "how": "(−2)(−2)(−2) = 4 × (−2) = −8."},
+ {"q": "What is (−1 1/2)(−2/3)?", "a": "1", "choices": ["1", "−1", "−2 1/6", "1/3"], "how": "−1 1/2 = −3/2. Then (−3/2)(−2/3) = 6/6 = 1."}
+],
+"g1d": [
+ {"q": "A ship museum had $640 in its account. It spent $215, took in $90 and then spent $185. What is the balance now?", "a": "$330", "choices": ["$330", "$510", "$150", "$1,130"], "how": "640 − 215 + 90 − 185 = 330."},
+ {"q": "The top of a ship’s mast is 118 feet above the water. The bottom of the ship is 29 feet below the water. How many feet is it from bottom to top?", "a": "147", "choices": ["147", "89", "−89", "−147"], "how": "118 − (−29) = 118 + 29 = 147."},
+ {"q": "A flight test score changes by −2.5 points for each mistake. What is the total change for 6 mistakes?", "a": "−15 points", "choices": ["−15 points", "15 points", "−8.5 points", "−3.5 points"], "how": "The change repeats 6 times: −2.5 × 6 = −15."},
+ {"q": "A fuel tank was 11/12 full. After a flight it was 1/4 full. Which number shows the change?", "a": "−2/3", "choices": ["−2/3", "2/3", "−5/6", "−7/12"], "how": "1/4 − 11/12 = 3/12 − 11/12 = −8/12 = −2/3."},
+ {"q": "On four days the wind speed was +3, −7, −4 and +2 miles per hour compared with normal. What was the mean difference, in miles per hour?", "a": "−1.5", "choices": ["−1.5", "1.5", "−6", "4"], "how": "3 − 7 − 4 + 2 = −6. Then −6 ÷ 4 = −1.5."},
+ {"q": "The air gets 3.5°F colder for every 1,000 feet a plane climbs. It is 52°F on the ground. What is the temperature at 6,000 feet?", "a": "31°F", "choices": ["31°F", "73°F", "−21°F", "48.5°F"], "how": "The change is −3.5 × 6 = −21 degrees. Then 52 − 21 = 31."},
+ {"q": "A diver at −18 meters rises 2 1/2 meters each minute for 4 minutes. Where is the diver now?", "a": "−8 meters", "choices": ["−8 meters", "−28 meters", "10 meters", "8 meters"], "how": "The change is 2 1/2 × 4 = 10. Then −18 + 10 = −8."},
+ {"q": "An account goes from −$12.40 to $7.60. What is the change?", "a": "$20.00", "choices": ["$20.00", "−$20.00", "−$4.80", "$4.80"], "how": "Ending minus starting: 7.60 − (−12.40) = 20.00."}
 ]
 }
