@@ -285,10 +285,11 @@ function tvCell(it,r){
  return `<b>In progress</b><div class="tvsub">${it.type==="hw"?r.correct+" of "+r.n+" correct":r.answered+" of "+r.n+" answered"}</div>`;
 }
 function tvClass(){
- TV.open=null;const its=termItems(TV.term);
- const head=its.map(it=>`<th>${esc(it.title.split(":")[0])}</th>`).join("");
- const body=TV.rows.map((row,ri)=>`<tr><th scope="row">${esc(tvName(row))}<div class="tvsub">Last saved ${esc(row.saved||"-")}</div></th>${its.map(it=>{const a=tvA(row.S,it.id),r=tvResult(it,a);return `<td>${r&&r.started?`<button class="tvbtn" data-e="${ri}" data-i="${it.id}">${tvCell(it,r)}</button>`:tvCell(it,r)}</td>`;}).join("")}</tr>`).join("");
- tvShell(`<h2>Teacher view</h2><p class="tip">Choose a score to see that student’s answer to every question.</p>
+ TV.open=null;const its=termItems(TV.term),les=its.length?[]:termLessons(TV.term);
+ const head=its.map(it=>`<th>${esc(it.title.split(":")[0])}</th>`).join("")+les.map(l=>`<th>${esc(l.title)}</th>`).join("");
+ const lesCell=(S,l)=>{const p=S.p&&S.p[l.id],x=S.xp&&S.xp[l.id];return `<td>${p&&p.done?`<b>${p.stars} of 3 stars</b>`:`<span class="tvnone">Not done</span>`}${x&&x.done?`<div class="tvsub">Extra: ${x.best} of ${l.extra?l.extra.length:x.best} first try</div>`:""}</td>`;};
+ const body=TV.rows.map((row,ri)=>`<tr><th scope="row">${esc(tvName(row))}<div class="tvsub">Last saved ${esc(row.saved||"-")}</div></th>${its.map(it=>{const a=tvA(row.S,it.id),r=tvResult(it,a);return `<td>${r&&r.started?`<button class="tvbtn" data-e="${ri}" data-i="${it.id}">${tvCell(it,r)}</button>`:tvCell(it,r)}</td>`;}).join("")}${les.map(l=>lesCell(row.S,l)).join("")}</tr>`).join("");
+ tvShell(`<h2>Teacher view</h2><p class="tip">${its.length?"Choose a score to see that student’s answer to every question.":"This term has practice only. Stars show how guided practice went."}</p>
  <div class="row">${Object.keys(TERM_MODS).map(Number).map(t=>`<button class="${TV.term===t?"":"ghost"}" data-term="${t}">${termName(t)}</button>`).join("")}</div>
  ${TV.rows.length?`<div class="tvwrap"><table class="tvtable tvclass"><thead><tr><th>Student</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`:`<p>No student progress has been saved yet.</p>`}`);
  document.querySelectorAll("[data-term]").forEach(b=>b.onclick=()=>{TV.term=+b.dataset.term;tvClass();});
